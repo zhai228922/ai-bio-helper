@@ -1,4 +1,4 @@
-TONES = ["正式", "親切"]
+TONES = ["正式", "親切", "謙虛"]
 MIN_LENGTH = 50
 MAX_LENGTH = 800
 SUGGESTION_COUNT = 3
