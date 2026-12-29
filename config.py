@@ -1,0 +1,5 @@
+TONES = ["正式", "親切"]
+MIN_LENGTH = 50
+MAX_LENGTH = 800
+SUGGESTION_COUNT = 3
+MODEL_NAME = "openai/gpt-oss-20b"
