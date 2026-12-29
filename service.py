@@ -57,6 +57,6 @@ def rewrite_bio(text: str, tone: str, ai_func) -> tuple[str, str, str]:
     msg = f"改寫完成，共 {new_len} 字。"
     if new_len > orig_len * 1.5:
         msg += "改寫後比原文長很多，請確認內容。"
-
+    msg += "送出前請再自己讀一遍。"
     suggestions_text = "\n".join(f"{i+1}. {s}" for i, s in enumerate(suggestions))
     return msg, rewritten, suggestions_text
