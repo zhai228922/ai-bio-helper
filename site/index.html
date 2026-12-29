@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 自傳修飾小幫手</title>
+<style>
+body{font-family:sans-serif;max-width:720px;margin:auto;padding:16px}
+textarea,input,select,button{width:100%;box-sizing:border-box;padding:8px;margin:6px 0 12px;font:inherit}
+pre{white-space:pre-wrap;background:#f4f4f4;color:#111;padding:12px;min-height:1em}
+</style>
+</head>
+<body>
+<h1>AI 自傳修飾小幫手</h1>
+<p>使用說明：貼上 50～800 字的自傳或申請動機，選擇語氣後按開始改寫。</p>
+<label>Groq API key（只用於本次呼叫，不會儲存）<input id="key" type="password" autocomplete="off"></label>
+<label>原文<textarea id="text" rows="8"></textarea></label>
+<label>語氣<select id="tone"></select></label>
+<button id="go">開始改寫</button>
+<p id="msg" role="status"></p>
+<h2>改寫結果</h2><pre id="result"></pre>
+<h2>修改建議</h2><pre id="tips"></pre>
+<script>
+const TONES = ["正式", "親切", "簡潔", "熱情", "謙虛", "自信"];
+const count = s => Array.from(s.replace(/\s/g, "")).length;
+const $ = id => document.getElementById(id);
+TONES.forEach(t => $("tone").add(new Option(t, t)));
+
+function check(text, tone) {
+  const n = count(text);
+  if (n === 0) return "請先貼上自傳內容。";
+  if (!TONES.includes(tone)) return "請選擇語氣。";
+  if (n < 50) return "內容太短，請至少寫 50 字。";
+  if (n > 800) return "內容太長，請在 800 字以內。";
+  return "";
+}
+
+function parse(reply) {
+  if (!reply || !reply.includes("改寫：")) return null;
+  const body = [], tips = [];
+  for (const line of reply.slice(reply.indexOf("改寫：") + 3).split("\n")) {
+    const s = line.trim();
+    if (s.startsWith("建議：")) tips.push(s.slice(3).trim());
+    else if (!tips.length) body.push(line);
+  }
+  return { text: body.join("\n").trim(), tips: tips.slice(0, 3) };
+}
+
+async function askGroq(key, text, tone) {
+  const prompt = `請以「${tone}」的語氣改寫以下自傳或申請動機，使其更通順。\n不要捏造原文沒有的經歷。\n回覆格式：先寫「改寫：」再接改寫後的全文（可以分段）。全文寫完後，每一行以「建議：」開頭寫一條修改建議，共 3 條。\n\n原文：\n${text}`;
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+    body: JSON.stringify({ model: "openai/gpt-oss-20b", messages: [{ role: "user", content: prompt }] })
+  });
+  if (!res.ok) throw new Error(res.status);
+  return (await res.json()).choices[0].message.content;
+}
+
+$("go").onclick = async () => {
+  const text = $("text").value.trim(), tone = $("tone").value;
+  $("result").textContent = $("tips").textContent = "";
+  const error = check(text, tone);
+  if (error) { $("msg").textContent = error; return; }
+  $("go").disabled = true;
+  $("msg").textContent = "改寫中…";
+  try {
+    const out = parse(await askGroq($("key").value.trim(), text, tone));
+    if (!out) { $("msg").textContent = "AI 回覆格式不正確，請再試一次。"; return; }
+    const n = count(out.text);
+    $("msg").textContent = `改寫完成，共 ${n} 字。` + (n > count(text) * 1.5 ? "改寫後比原文長很多，請確認內容。" : "") + "送出前請再自己讀一遍。";
+    $("result").textContent = out.text;
+    $("tips").textContent = out.tips.map((t, i) => `${i + 1}. ${t}`).join("\n");
+  } catch (e) {
+    $("msg").textContent = "AI 暫時無法回應，請稍後再試。";
+  } finally {
+    $("go").disabled = false;
+  }
+};
+</script>
+</body>
+</html>
