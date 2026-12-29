@@ -5,6 +5,7 @@ import config
 def build_prompt(text: str, tone: str) -> str:
     return (
         f"請以「{tone}」的語氣改寫以下自傳或申請動機，使其更通順。\n"
+        f"不要捏造經歷。\n"
         f"回覆格式必須嚴格遵守：\n"
         f"先寫「改寫：」再接改寫後的全文（可以分段）。\n"
         f"全文寫完後，每一行以「建議：」開頭寫一條修改建議，共 {config.SUGGESTION_COUNT} 條。\n\n"
